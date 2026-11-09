@@ -39,7 +39,7 @@ def analysisfor2(N, k, t):
     return min(T1, T2, T3, T4, T5)
 
 
-def analysisfor2regular(N, k, t):
+def analysisfor2regular_legacy(N, k, t):
     # LWYY
     # T1 = AGBfor2(N, k, t)
     # print(f"T1={T1}")
@@ -139,3 +139,14 @@ def analysisfordual2lambdaregular(n, N, t, lam):
 
     return analysisfordual2lambda(n, N, t, lam)
 
+
+
+def analysisfor2regular_report(N, k, t, **search_limits):
+    """Strict, versioned finite-domain binary report; raises if incomplete."""
+    from reliable_search.binary import estimate
+    return estimate(N, k, t, **search_limits)
+
+
+def analysisfor2regular(N, k, t, **search_limits):
+    """Return a scalar only after the complete supported portfolio finishes."""
+    return analysisfor2regular_report(N, k, t, **search_limits)["bits"]

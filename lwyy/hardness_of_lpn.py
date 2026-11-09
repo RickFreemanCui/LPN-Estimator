@@ -1,6 +1,7 @@
 import math
 import numpy as np
 import decimal
+from functools import lru_cache
 
 import sys
 import re
@@ -12,6 +13,11 @@ log10Two = decimal.Decimal(2).log10()
 
 # com: Combination calculator (n choose m calculator)
 def com(n, m):
+    return _com_cached(int(n), int(m))
+
+
+@lru_cache(maxsize=100000)
+def _com_cached(n, m):
     decimal.getcontext().prec = 170
 
     Min = min(m, n - m)
@@ -22,13 +28,45 @@ def com(n, m):
     return result
 
 
+_log2_factorial_table = [decimal.Decimal(0)]
+
+
+def _log2_factorial(n):
+    decimal.getcontext().prec = 170
+
+    for i in range(len(_log2_factorial_table), n + 1):
+        _log2_factorial_table.append(
+            _log2_factorial_table[-1] + decimal.Decimal(i).log10() / log10Two
+        )
+    return _log2_factorial_table[n]
+
+
+@lru_cache(maxsize=1000000)
+def _log2_com_cached(n, m):
+    decimal.getcontext().prec = 170
+
+    if n < 0 or m < 0 or m > n:
+        return decimal.Decimal(0)
+
+    return _log2_factorial(n) - _log2_factorial(m) - _log2_factorial(n - m)
+
+
+def log2_com(n, m):
+    return _log2_com_cached(int(n), int(m))
+
+
+def log2_sum(log_terms):
+    max_log = max(float(term) for term in log_terms)
+    return max_log + math.log2(sum(pow(2.0, float(term) - max_log) for term in log_terms))
+
+
 # Gauss: Calculator for the cost of Pooled Gauss
 def Gauss(N, k, t):
     decimal.getcontext().prec = 170
     log10Two = decimal.Decimal(2).log10()
 
     # 2^pp = the probability of guessing successfully in one iteration
-    pp = com(N - k, t).log10() / log10Two - (com(N, t).log10() / log10Two)
+    pp = log2_com(N - k, t) - log2_com(N, t)
 
     # T = the cost of inverting a matrix via Strassenâ€™s algorithm
     if N - k > k:
@@ -53,7 +91,7 @@ def sub_SD_ISD(N, k, t, l, p):
     p = int(p / 2) * 2
 
     L0 = com(int((k + l) / 2), int(p / 2))
-    logL0 = L0.log10() / log10Two
+    logL0 = log2_com(int((k + l) / 2), int(p / 2))
     logS = logL0 * 2 - l
 
     # quickly break, since the cost should be larger than logL0 and logS
@@ -73,7 +111,7 @@ def sub_SD_ISD(N, k, t, l, p):
     T1 = T1 * decimal.Decimal(N)
 
     # 2^pp = the probability of guessing successfully in one iteration
-    pp = com(N - k - l, t - p).log10() / log10Two - (com(N, t).log10() / log10Two)
+    pp = log2_com(N - k - l, t - p) - log2_com(N, t)
     pp = pp + l + logS
 
     # quickly break, since the probability should be smaller than 1
@@ -147,38 +185,14 @@ def sub_BJMM_ISD(N, k, t, p2, l, e1, e2, r1, r2, localmin):
     p1 = 2 * (p2 - e2)
     p = 2 * (p1 - e1)
 
-    S3 = com(int((k + l) / 2), int(p2 / 2))
-    logS3 = S3.log10() / log10Two
+    logS3 = log2_com(int((k + l) / 2), int(p2 / 2))
 
     logC3 = logS3 * 2 - r2
-    C3 = decimal.Decimal(2) ** logC3
 
-    S2 = C3
     logC2 = 2 * logC3 - r1
 
-    C2 = decimal.Decimal(2) ** logC2
-
-    logmu2 = com(p2, e2).log10() / log10Two + (com(k + l - p2, p2 - e2).log10() / log10Two)
-    logmu2 = logmu2 - com(k + l, p2).log10() / log10Two
-    logS11 = logmu2 + logC2
-    logS12 = com(k + l, p1).log10() / log10Two - (r1 + r2)
-    logS1 = logS11
-    if logS11 > logS12:
-        logS1 = logS12
-    S1 = decimal.Decimal(2) ** logS1
-
-    logC1 = logS1 * 2 - l + r1 + r2
-    C1 = decimal.Decimal(2) ** logC1
-
-    logmu1 = com(p1, e1).log10() / log10Two + (com(k + l - p1, p1 - e1).log10() / log10Two)
-    logmu1 = logmu1 - com(k + l, p1).log10() / log10Two
-    logS01 = logmu1 + logC1
-    logS02 = com(k + l, p).log10() / log10Two - l
-    logS0 = logS01
-    if logS01 > logS02:
-        logS0 = logS02
-
-    # quickly break, since the cost should be larger than logS3, logC3 and logC2
+    # Quickly break before the expensive collision/probability terms.
+    # This preserves the original return conditions below.
     if logS3 > localmin:
         return 999
     if logC3 > localmin:
@@ -186,21 +200,38 @@ def sub_BJMM_ISD(N, k, t, p2, l, e1, e2, r1, r2, localmin):
     if logC2 > localmin:
         return 999
 
+    logmu2 = log2_com(p2, e2) + log2_com(k + l - p2, p2 - e2)
+    logmu2 = logmu2 - log2_com(k + l, p2)
+    logS11 = logmu2 + logC2
+    logS12 = log2_com(k + l, p1) - (r1 + r2)
+    logS1 = logS11
+    if logS11 > logS12:
+        logS1 = logS12
+
+    logC1 = logS1 * 2 - l + r1 + r2
+
+    logmu1 = log2_com(p1, e1) + log2_com(k + l - p1, p1 - e1)
+    logmu1 = logmu1 - log2_com(k + l, p1)
+    logS01 = logmu1 + logC1
+    logS02 = log2_com(k + l, p) - l
+    logS0 = logS01
+    if logS01 > logS02:
+        logS0 = logS02
+
     # T1: the cost of one iteration
-    Tgauss = decimal.Decimal((N - k - l) * N) / decimal.Decimal(np.log2(N - k - l))
-    T1 = Tgauss + 8 * S3 + 4 * C3 + 2 * C2 + 2 * C1
-    T1 = T1 * decimal.Decimal(N)
-    logT1 = T1.log10() / log10Two
+    logTgauss = math.log2((N - k - l) * N / np.log2(N - k - l))
+    logT1 = log2_sum([logTgauss, 3 + logS3, 2 + logC3, 1 + logC2, 1 + logC1])
+    logT1 += math.log2(N)
 
     # 2^pp = the probability of guessing successfully in one iteration
-    pp = com(N - k - l, t - p).log10() / log10Two + l + logS0
-    pp = pp - (com(N, t).log10() / log10Two)
+    pp = log2_com(N - k - l, t - p) + l + logS0
+    pp = pp - log2_com(N, t)
 
     # quickly break, since the probability should be smaller than 1
     if pp >= 0:
         return 223
 
-    return float(logT1 - pp)
+    return logT1 - float(pp)
 
 
 # min_sub_BJMM_ISD: Calculator for the cost of BJMM_ISD given additional parameters p2, l
@@ -211,6 +242,8 @@ def min_sub_BJMM_ISD(N, k, t, p2, l):
 
     # We focus on the LPN problem whose bit security is smaller than 999
     localmin = 999
+    term1 = log2_com(int((k + l) / 2), int(p2 / 2))
+    log_kl_p2 = log2_com(k + l, p2)
 
     for e2 in range(p2):
         p1 = 2 * (p2 - e2)
@@ -219,23 +252,22 @@ def min_sub_BJMM_ISD(N, k, t, p2, l):
         if p1 < start_e1:
             break
 
+        term2 = log2_com(k + l, p1)
+        logmu2 = log2_com(p2, e2) + log2_com(k + l - p2, p2 - e2)
+        logmu2 = logmu2 - log_kl_p2
+        logmu2 = logmu2 + 4 * term1 - term2
+        optimal_r2 = int(logmu2)
+
+        if optimal_r2 < 0:
+            optimal_r2 = 0
+        if optimal_r2 >= l:
+            optimal_r2 = l - 1
+
         for e1 in range(start_e1, p1):
             p = 2 * (p1 - e1)
 
-            term1 = com(int((k + l) / 2), int(p2 / 2)).log10() / log10Two
-            term2 = com(k + l, p1).log10() / log10Two
-            logmu2 = com(p2, e2).log10() / log10Two + (com(k + l - p2, p2 - e2).log10() / log10Two)
-            logmu2 = logmu2 - (com(k + l, p2).log10() / log10Two)
-            logmu2 = logmu2 + 4 * term1 - term2
-            optimal_r2 = int(logmu2)
-
-            if optimal_r2 < 0:
-                optimal_r2 = 0
-            if optimal_r2 >= l:
-                optimal_r2 = l - 1
-
-            term3 = com(p1, e1).log10() / log10Two + (com(k + l - p1, p1 - e1).log10() / log10Two)
-            term4 = term3 + (com(k + l, p1).log10() / log10Two) - (com(k + l, p).log10() / log10Two)
+            term3 = log2_com(p1, e1) + log2_com(k + l - p1, p1 - e1)
+            term4 = term3 + term2 - log2_com(k + l, p)
             optimal_r1 = int(term4) - optimal_r2
 
             if optimal_r1 < 0:
@@ -438,7 +470,7 @@ def SDforq(N, k, t):
     decimal.getcontext().prec = 170
     log10Two = decimal.Decimal(2).log10()
 
-    pp = com(N, t).log10() / log10Two - (com(N - k - 1, t).log10() / log10Two)
+    pp = log2_com(N, t) - log2_com(N - k - 1, t)
 
     return np.log2(k + 1) + float(2 * pp)
 
@@ -697,4 +729,3 @@ if __name__ == '__main__':
     # res = Gauss(2**10,3*2**8,64)
     # print(f"res={res}")
     #main()
-

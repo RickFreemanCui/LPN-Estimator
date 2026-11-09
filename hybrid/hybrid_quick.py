@@ -4,6 +4,11 @@ import sys
 refresh = True  # refresh:truncation  !refresh:without truncation
 
 
+def log2_sum_terms(log_terms):
+    max_log = max(log_terms)
+    return max_log + log2(sum(2 ** (term - max_log) for term in log_terms))
+
+
 def bdt_hybrid(n, k, h):
     # bdt_hybrid_advanced(n, k, h)
     # print(f"***********")
@@ -116,6 +121,7 @@ def bdt_hybrid_advanced(n, k, h):
                     u0 = w
                     v0 = n0 - w
                     if v0 < 0:
+                        log_G2 = 1000
                         log_G3 = 1000
                         G2 = 2 ** 1000
                         G3 = 2 ** 1000
@@ -140,10 +146,11 @@ def bdt_hybrid_advanced(n, k, h):
 
 
                     else:
+                        log_G2 = 1000
                         log_G3 = 1000
                         G2 = 2 ** 1000
                         G3 = 2 ** 1000
-                    tot = -log_pr + log2(G1 + G2 + G3 * (2 ** try_comp))
+                    tot = -log_pr + log2_sum_terms([log_G1, log_G2, log_G3 + try_comp])
                     # tot = -log_pr + max(log_G1, log_G2, log_G3 + try_comp)
                 if tot < best:
                     best = tot
@@ -231,6 +238,7 @@ def hybrid_bigq(n, k, h):
                     u0 = w
                     v0 = n0 - w
                     if v0 < 0:
+                        log_G2 = 1000
                         log_G3 = 1000
                         G2 = 2 ** 1000
                         G3 = 2 ** 1000
@@ -249,10 +257,11 @@ def hybrid_bigq(n, k, h):
                         log_G3 = log2(G3)
                         try_comp = log2(beta) * q
                     else:
+                        log_G2 = 1000
                         log_G3 = 1000
                         G2 = 2 ** 1000
                         G3 = 2 ** 1000
-                    tot = -log_pr + log2(G1 + G2 + G3 * (2 ** try_comp))
+                    tot = -log_pr + log2_sum_terms([log_G1, log_G2, log_G3 + try_comp])
                     # tot = -log_pr + max(log_G1, log_G2, log_G3 + try_comp)
                 if tot < best:
                     best = tot
@@ -383,6 +392,7 @@ def sub_bigq_quick_u_q(n,k,h,u,q):
             u0 = w
             v0 = n0 - w
             if v0 < 0:
+                log_G2 = 1000
                 log_G3 = 1000
                 G2 = 2 ** 1000
                 G3 = 2 ** 1000
@@ -393,12 +403,15 @@ def sub_bigq_quick_u_q(n,k,h,u,q):
                 G2 = max(1, G2)
                 G3 = (2.5 * remaining) ** gauss_constant
                 G3 += 2.5 * remaining * (v0 + 2 * w + w * v0 + w * (w - 1) // 2)
+                log_G2 = log2(G2)
+                log_G3 = log2(G3)
                 try_comp = log2(beta) * q
             else:
+                log_G2 = 1000
                 log_G3 = 1000
                 G2 = 2 ** 1000
                 G3 = 2 ** 1000
-            tot = -log_pr + log2(G1 + G2 + G3 * (2 ** try_comp))
+            tot = -log_pr + log2_sum_terms([log_G1, log_G2, log_G3 + try_comp])
         if tot < best:
             best = tot
 
@@ -493,6 +506,7 @@ def sub_2_quick_u_q(n,k,h,u,q):
             u0 = w
             v0 = n0 - w
             if v0 < 0:
+                log_G2 = 1000
                 log_G3 = 1000
                 G2 = 2 ** 1000
                 G3 = 2 ** 1000
@@ -517,10 +531,11 @@ def sub_2_quick_u_q(n,k,h,u,q):
 
 
             else:
+                log_G2 = 1000
                 log_G3 = 1000
                 G2 = 2 ** 1000
                 G3 = 2 ** 1000
-            tot = -log_pr + log2(G1 + G2 + G3 * (2 ** try_comp))
+            tot = -log_pr + log2_sum_terms([log_G1, log_G2, log_G3 + try_comp])
             # tot = -log_pr + max(log_G1, log_G2, log_G3 + try_comp)
         if tot < best:
             best = tot
