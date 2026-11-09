@@ -57,6 +57,7 @@ class ReliableSearchTests(unittest.TestCase):
         with self.assertRaises(SearchIncomplete) as caught:bjmm(80,32,16,max_evaluations=100)
         self.assertEqual(caught.exception.report['status'],'budget_exhausted')
         with self.assertRaises(SearchIncomplete):estimate(96,48,16,max_evaluations=1)
+        with self.assertRaises(SearchIncomplete):estimate(96,80,16)
 
     def test_small_portfolio_including_bjmm_completes(self):
         r=estimate(48,24,8,max_evaluations=5000000)

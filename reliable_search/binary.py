@@ -164,7 +164,7 @@ def agb2(n,k,w,**limits):
 def estimate(n,k,w,max_evaluations=None,max_seconds=None,include_bjmm=True):
     from lwyy.hardness_of_lpn import Gauss, SDfor2, SD2for2
     limits=dict(max_evaluations=max_evaluations,max_seconds=max_seconds)
-    if not (0<w<k<n and n%w==0):
+    if not (0<w<k<n and n%w==0 and w*log2(n/w)<n-k):
         raise SearchIncomplete("Unsupported binary balanced instance",dict(status="unsupported_model",n=n,k=k,w=w))
     reports=[]
     for fn in (Gauss,SDfor2,SD2for2):

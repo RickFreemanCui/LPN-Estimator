@@ -24,6 +24,8 @@ report and must not be converted into a fake optimum or a finite failure sentine
 The aggregate does not accept a partial attack portfolio. Cache the complete
 report plus source/model fingerprints; legacy bare scalars are incompatible.
 Completion is not a cryptographic security proof or a claim to cover all attacks.
+The strict portfolio requires `w*log2(N/w) < N-k`; many-solution regimes need a
+separate solution-count and applicability analysis and are not silently accepted.
 
 ## Search fixes
 
