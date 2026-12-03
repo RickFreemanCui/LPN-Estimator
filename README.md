@@ -1,24 +1,96 @@
-This is the complexities estimators for LPN and RSD.
+# Sparse LPN Estimator
 
--\*\* LWYY22
-\*\* The estimators combining ISD, AGB (Algebraic Approach) and SD (Statistical Decoding), available at https://eprint.iacr.org/2022/712.
+Sparse LPN Estimator is an independently maintained Python toolkit for estimating the classical cost of attacks on Learning Parity with Noise (LPN) and regular syndrome decoding (RSD). It includes models that exploit a sparse public matrix, dense-matrix baselines for the same parameters, and a finite-domain search for binary regular LPN. Development takes place in [RickFreemanCui/Code_estimators](https://github.com/RickFreemanCui/Code_estimators).
 
--\*\* Hybrid
-\*\* A hybrid algorithm, available at https://eprint.iacr.org/2025/1284.
+## Quick start
 
--\*\* ES24
-\*\* Regular ISD algorithm, available at https://eprint.iacr.org/2023/1568.
+From the repository root, create a Python 3 environment and install NumPy and SciPy.
 
--\*\* AGB2.0
-\*\* A better AGB, available at https://eprint.iacr.org/2025/1476.
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install numpy scipy
+```
 
-If you would like to cite the LPN estimator, we kindly suggest using the following citation format:  
-@misc{YYW+25,  
-      author = {Yu Yu and Kang Yang and Xiao Wang and Anyu Wang and Tianrui Wang and Hanlin Liu and Xinpeng Hao and Juanru Li},   
-      title = {Estimator of LPN problems over any finite fields and power-of-two rings for PCG and MPC applications},  
-      howpublished = {https://lpnestimator.com},  
-      year = {2025},  
+Estimate the four emp-ot attack costs for the binary `ferret_b12` parameter set.
+
+```sh
+python console.py N=17203200 k=524288 t=4200 regular locality=10 attack=all field=F2
+```
+
+| XFL | WXL | Restricted ISD | Sparse WXL |
+|---:|---:|---:|---:|
+| 168.6 | 168.2 | 146.6 | **141.2** |
+
+Each number is the base-2 logarithm of a modeled operation count. Here the lowest estimate is sparse WXL at degree 3, with guess parameters `u=16` and `f=546`. The model counts time and leaves memory uncharged. Large-field estimates use the reference model's operation units without a field-to-bit cost conversion.
+
+## Choose the instance and attack
+
+For primal regular LPN, the public matrix has `k` rows (secret coordinates) and `N` columns (samples). The noise has one designated error position per block across `t` equal blocks of size `N/t`. Use the full sample count for one instance. For Ferret, this includes samples reserved to refill the next round.
+
+The matrix distribution is a separate input. In a `locality=10` instance, each column draws ten secret coordinates **with replacement**. Repeated indices cancel in pairs over F₂. The `regular` argument describes the noise distribution and applies to both dense and sparse matrices.
+
+| What to evaluate | CLI arguments after `N=… k=… t=… regular` | Reported coverage |
+|---|---|---|
+| Binary regular-LPN portfolio | No further arguments | Gauss, SD, SD 2.0, SD-ISD, BJMM, PER, ENU, depth-2 REP, Hybrid and AGB 2.0 on the supported near-unique instances |
+| Dense algebraic estimates | `attack=all` | Furue–Aikawa XFL and WXL |
+| Dense baselines and locality-aware estimates | `locality=10 attack=all` | XFL, WXL, restricted ISD and sparse WXL |
+| One estimate | `attack=xfl`, `attack=wxl`, `locality=10 attack=restricted_isd` or `locality=10 attack=sparse_wxl` | The selected algorithm; `locality=10` alone is the binary sparse WXL shorthand |
+
+The `attack=` interface accepts `field=F2` (default) and `field=large` (the emp-ot large-field model). Its minimum covers the algorithms selected in that call. The inherited interfaces for exact-weight noise, dual LPN and a specified field size `q` are also available in [console.py](console.py) and [all_estimator.py](all_estimator.py).
+
+## Python API and search semantics
+
+Use the report API to inspect the winning algorithm and its parameters. For the large-field `ferret_b9` instance, restricted ISD gives the lowest of the four estimates.
+
+```python
+from all_estimator import analysisforregular_attacks
+
+report = analysisforregular_attacks(1228800, 65536, 2400, field="large", locality=10)
+winner = report["lowest_algorithm"]
+print(winner, round(report["lowest_bits"], 1))  # restricted_isd 148.8
+print(report["algorithms"][winner]["ratio"])    # retained coordinate fraction
+```
+
+- **Dense XFL and WXL** use the Furue–Aikawa models with separate degree calculations for F₂ and large fields. They search whole-block guesses up to `g=6` and refine a 48-interval grid for `f`.
+- **Sparse WXL** prices matrix–vector products using the sparsity of the Macaulay rows. It uses a 96-interval grid and `g=0`. All three algebraic estimates search through degree 14 and report the best guess found. An unsuccessful grid search has status `no_candidate`.
+- **Restricted ISD** uses greedy peeling to estimate the fraction of coordinates that retain enough samples for elimination. The simulation uses dimension 16,384 and seed 1. Both field settings use the reference implementation's binary parity rule when generating simulated supports. The large-field estimate inherits this approximation.
+
+For the binary regular-LPN portfolio, use the finite-domain report API.
+
+```python
+from all_estimator import analysisfor2regular_report
+
+report = analysisfor2regular_report(48, 24, 8)
+print(report["status"], report["bits"])
+```
+
+A `complete` report certifies optimization over the declared finite search domains. The maintained search covers all supported integer collision budgets in BJMM, expands the AGB 2.0 guess search, and includes the ES24 position factor in depth-2 REP. Large instances can be expensive. A resource limit such as `max_seconds` applies per algorithm, and exhaustion raises `SearchIncomplete` with a partial report. [Search policy and supported domain](RELIABLE_SEARCH.md)
+
+## Validation
+
+```sh
+python -m unittest discover -v
+```
+
+The regression suite checks all 40 published Ferret entries across five parameter sets, two fields and four algorithms. It also compares unrounded costs, algebraic guess parameters, solving degrees and peeling ratios against the fixed emp-ot reference. Separate tests exercise the binary finite-domain search and its budget handling. [Reference values](testdata/emp_ot_ferret.json) · [Ferret parameter tables](https://github.com/emp-toolkit/emp-ot/blob/0f52288dea41b7a912eee3ca978144e8e28a8404/docs/lpn-security.md#the-costs-on-the-shipped-sets)
+
+## Provenance and citation
+
+The [algorithm register](docs/README.md) maps each maintained estimate to its source and Python entry point. The [corrections record](docs/upstream-corrections.md) traces changes from the original estimator and their effect on the binary Ferret sets.
+
+This project builds on the LPN estimator of Yu, Yang, Wang, Wang, Wang, Liu, Hao and Li, starting from commit `969ef60`. When reporting results, identify the commit of this repository, the estimator entry point, the field and the matrix locality used. Cite the original estimator and the attack model underlying the reported cost. [Original estimator repository](https://github.com/1234wangtr/Code_estimators/tree/969ef60c30cb84c25502d6b7c968f43a362bb438)
+
+- The inherited attack families include [LWYY](https://eprint.iacr.org/2022/712), [Esser–Santini regular ISD](https://eprint.iacr.org/2023/1568), the [hybrid ISD/algebraic attack](https://eprint.iacr.org/2025/1284) and [AGB 2.0](https://eprint.iacr.org/2025/1476).
+- The dense XFL/WXL estimates follow Furue and Aikawa with the field-specific conventions in emp-ot. Sparse-row WXL and restricted ISD follow the analysis documented by the emp-ot project. [Furue–Aikawa](https://eprint.iacr.org/2026/2470) · [emp-ot model assumptions](https://github.com/emp-toolkit/emp-ot/blob/0f52288dea41b7a912eee3ca978144e8e28a8404/docs/lpn-security.md) · [Reference implementation](https://github.com/emp-toolkit/emp-ot/blob/0f52288dea41b7a912eee3ca978144e8e28a8404/tools/lpn_security.py)
+
+The original estimator authors provide the following citation.
+
+```bibtex
+@misc{YYW+25,
+  author = {Yu Yu and Kang Yang and Xiao Wang and Anyu Wang and Tianrui Wang and Hanlin Liu and Xinpeng Hao and Juanru Li},
+  title = {Estimator of LPN problems over any finite fields and power-of-two rings for PCG and MPC applications},
+  howpublished = {https://lpnestimator.com},
+  year = {2025}
 }
-
-
-
+```

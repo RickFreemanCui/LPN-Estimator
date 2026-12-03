@@ -150,3 +150,42 @@ def analysisfor2regular_report(N, k, t, **search_limits):
 def analysisfor2regular(N, k, t, **search_limits):
     """Return a scalar only after the complete supported portfolio finishes."""
     return analysisfor2regular_report(N, k, t, **search_limits)["bits"]
+
+
+def analysisfor2sparseregular_report(N, k, t, *, locality):
+    """Estimate sparse-row WXL on binary primal regular LPN."""
+    from wxl.sparse_wxl import estimate
+    return estimate(N, k, t, locality=locality)
+
+
+def analysisforregular_attacks(N, k, t, *, field="F2", algorithm="all", locality=None):
+    """Report emp-ot's applicable regular-LPN estimates and lowest evaluated cost."""
+    from wxl import furue_aikawa, sparse_wxl
+    from wxl.common import NoCandidate, validate_instance, validate_locality
+    from restricted_isd import restricted_isd
+
+    validate_instance(N, k, t, field)
+    available = ["xfl", "wxl"]
+    if locality is not None:
+        validate_locality(locality)
+        available.extend(["restricted_isd", "sparse_wxl"])
+    if algorithm != "all" and algorithm not in available:
+        raise ValueError("select an applicable algorithm; sparse_wxl and restricted_isd require locality")
+
+    results = {}
+    for name in available if algorithm == "all" else [algorithm]:
+        try:
+            if name in ("xfl", "wxl"):
+                report = furue_aikawa.estimate(N, k, t, field=field, algorithm=name)
+            elif name == "restricted_isd":
+                report = restricted_isd.estimate(N, k, t, field=field, locality=locality)
+            else:
+                report = sparse_wxl.estimate(N, k, t, field=field, locality=locality)
+        except NoCandidate as exc:
+            results[name] = {"status": "no_candidate", "reason": str(exc)}
+        else:
+            results[name] = {**report, "status": "estimated"}
+    evaluated = [name for name in results if results[name]["status"] == "estimated"]
+    lowest = min(evaluated, key=lambda name: results[name]["bits"], default=None)
+    return dict(N=N, k=k, t=t, field=field, locality=locality, algorithms=results,
+                lowest_algorithm=lowest, lowest_bits=results[lowest]["bits"] if lowest else None)
