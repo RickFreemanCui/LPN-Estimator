@@ -1,6 +1,6 @@
-# Sparse LPN Estimator
+# (Sparse) LPN Estimator
 
-Sparse LPN Estimator is an independently maintained Python toolkit for estimating the classical cost of attacks on Learning Parity with Noise (LPN) and regular syndrome decoding (RSD). It includes models that exploit a sparse public matrix, dense-matrix baselines for the same parameters, and a finite-domain search for binary regular LPN. Development takes place in [RickFreemanCui/Code_estimators](https://github.com/RickFreemanCui/Code_estimators).
+(Sparse) LPN Estimator is an independently maintained Python toolkit for estimating classical attack costs for Learning Parity with Noise (LPN) and regular syndrome decoding (RSD). It supports LPN with a uniformly random public matrix and, optionally, LPN with a sparse public matrix of specified locality. Development takes place in [RickFreemanCui/Code_estimators](https://github.com/RickFreemanCui/Code_estimators).
 
 ## Quick start
 
@@ -12,30 +12,32 @@ python3 -m venv .venv
 python -m pip install numpy scipy
 ```
 
-Estimate the four emp-ot attack costs for the binary `ferret_b12` parameter set.
+The following commands use the same binary dimensions and regular noise as `ferret_b12`. The first evaluates XFL and WXL for a uniformly random matrix. The second uses Ferret’s 10-local matrix distribution and adds the two estimates that exploit its sparsity.
 
 ```sh
-python console.py N=17203200 k=524288 t=4200 regular locality=10 attack=all field=F2
+python console.py N=17203200 k=524288 t=4200 regular field=F2 attack=all
+python console.py N=17203200 k=524288 t=4200 regular field=F2 locality=10 attack=all
 ```
 
-| XFL | WXL | Restricted ISD | Sparse WXL |
-|---:|---:|---:|---:|
-| 168.6 | 168.2 | 146.6 | **141.2** |
+| Public matrix | Matrix parameter | Dense XFL | Dense WXL | Restricted ISD | Sparse WXL |
+|---|---|---:|---:|---:|---:|
+| Uniformly random | Omit `locality` | 168.6 | 168.2 | — | — |
+| Ferret, 10-local | `locality=10` | 168.6 | 168.2 | 146.6 | **141.2** |
 
-Each number is the base-2 logarithm of a modeled operation count. Here the lowest estimate is sparse WXL at degree 3, with guess parameters `u=16` and `f=546`. The model counts time and leaves memory uncharged. Large-field estimates use the reference model's operation units without a field-to-bit cost conversion.
+Each number is the base-2 logarithm of a modeled operation count. For the 10-local matrix, the lowest estimate is sparse WXL at degree 3, with guess parameters `u=16` and `f=546`. The model counts time and leaves memory uncharged. Large-field estimates use the reference model's operation units without a field-to-bit cost conversion.
 
 ## Choose the instance and attack
 
 For primal regular LPN, the public matrix has `k` rows (secret coordinates) and `N` columns (samples). The noise has one designated error position per block across `t` equal blocks of size `N/t`. Use the full sample count for one instance. For Ferret, this includes samples reserved to refill the next round.
 
-The matrix distribution is a separate input. In a `locality=10` instance, each column draws ten secret coordinates **with replacement**. Repeated indices cancel in pairs over F₂. The `regular` argument describes the noise distribution and applies to both dense and sparse matrices.
+For a **standard uniformly random matrix**, omit `locality`. For a **sparse matrix**, set `locality=d`, where each column draws `d` secret coordinates **with replacement**. Repeated indices cancel in pairs over F₂. The `regular` argument specifies the noise distribution in both cases.
 
-| What to evaluate | CLI arguments after `N=… k=… t=… regular` | Reported coverage |
+| Public matrix | CLI arguments after `N=… k=… t=… regular` | Estimates returned |
 |---|---|---|
-| Binary regular-LPN portfolio | No further arguments | Gauss, SD, SD 2.0, SD-ISD, BJMM, PER, ENU, depth-2 REP, Hybrid and AGB 2.0 on the supported near-unique instances |
-| Dense algebraic estimates | `attack=all` | Furue–Aikawa XFL and WXL |
-| Dense baselines and locality-aware estimates | `locality=10 attack=all` | XFL, WXL, restricted ISD and sparse WXL |
-| One estimate | `attack=xfl`, `attack=wxl`, `locality=10 attack=restricted_isd` or `locality=10 attack=sparse_wxl` | The selected algorithm; `locality=10` alone is the binary sparse WXL shorthand |
+| Uniformly random, binary field | No further arguments | Gauss, SD, SD 2.0, SD-ISD, BJMM, PER, ENU, depth-2 REP, Hybrid and AGB 2.0 on supported near-unique instances |
+| Uniformly random | `attack=all` | Dense XFL and WXL. Use `attack=xfl` or `attack=wxl` to select one. |
+| Sparse, 10-local example | `locality=10 attack=restricted_isd` or `locality=10 attack=sparse_wxl` | The selected locality-aware estimate. In the binary field, `locality=10` alone selects sparse WXL. |
+| Sparse, 10-local example | `locality=10 attack=all` | Restricted ISD and sparse WXL use `locality`. The report also includes dense XFL and WXL as baselines calculated from the same `N, k, t` and field. |
 
 The `attack=` interface accepts `field=F2` (default) and `field=large` (the emp-ot large-field model). Its minimum covers the algorithms selected in that call. The inherited interfaces for exact-weight noise, dual LPN and a specified field size `q` are also available in [console.py](console.py) and [all_estimator.py](all_estimator.py).
 
@@ -79,7 +81,7 @@ The regression suite checks all 40 published Ferret entries across five paramete
 
 The [algorithm register](docs/README.md) maps each maintained estimate to its source and Python entry point. The [corrections record](docs/upstream-corrections.md) traces changes from the original estimator and their effect on the binary Ferret sets.
 
-This project builds on the LPN estimator of Yu, Yang, Wang, Wang, Wang, Liu, Hao and Li, starting from commit `969ef60`. When reporting results, identify the commit of this repository, the estimator entry point, the field and the matrix locality used. Cite the original estimator and the attack model underlying the reported cost. [Original estimator repository](https://github.com/1234wangtr/Code_estimators/tree/969ef60c30cb84c25502d6b7c968f43a362bb438)
+This project builds on the LPN estimator of Yu, Yang, Wang, Wang, Wang, Liu, Hao and Li, starting from commit `969ef60`. When reporting results, identify the commit of this repository, the estimator entry point, the field and the public matrix distribution (including locality for sparse matrices). Cite the original estimator and the attack model underlying the reported cost. [Original estimator repository](https://github.com/1234wangtr/Code_estimators/tree/969ef60c30cb84c25502d6b7c968f43a362bb438)
 
 - The inherited attack families include [LWYY](https://eprint.iacr.org/2022/712), [Esser–Santini regular ISD](https://eprint.iacr.org/2023/1568), the [hybrid ISD/algebraic attack](https://eprint.iacr.org/2025/1284) and [AGB 2.0](https://eprint.iacr.org/2025/1476).
 - The dense XFL/WXL estimates follow Furue and Aikawa with the field-specific conventions in emp-ot. Sparse-row WXL and restricted ISD follow the analysis documented by the emp-ot project. [Furue–Aikawa](https://eprint.iacr.org/2026/2470) · [emp-ot model assumptions](https://github.com/emp-toolkit/emp-ot/blob/0f52288dea41b7a912eee3ca978144e8e28a8404/docs/lpn-security.md) · [Reference implementation](https://github.com/emp-toolkit/emp-ot/blob/0f52288dea41b7a912eee3ca978144e8e28a8404/tools/lpn_security.py)
