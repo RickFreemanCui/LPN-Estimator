@@ -1,6 +1,6 @@
 # Corrections to the wangtr estimator
 
-The comparison baseline is `1234wangtr/Code_estimators` at `969ef60c30cb84c25502d6b7c968f43a362bb438`. The maintained binary regular-LPN search was introduced in `a99d500`; commit `5ac0797` added the near-uniqueness applicability check. The four emp-ot estimators were added separately. Their models and entry points are in the [algorithm register](README.md). [Original tree](https://github.com/1234wangtr/Code_estimators/tree/969ef60c30cb84c25502d6b7c968f43a362bb438) · [Search revision](https://github.com/RickFreemanCui/Code_estimators/commit/a99d5005fc1057272564ff62f4e7b1dd219e0162) · [Domain revision](https://github.com/RickFreemanCui/Code_estimators/commit/5ac079780b58e063af9671f345d3e40615d9a500)
+The comparison baseline is `1234wangtr/Code_estimators` at `969ef60c30cb84c25502d6b7c968f43a362bb438`. The maintained binary regular-LPN search was introduced in `a99d500`; commit `5ac0797` added the near-uniqueness applicability check. The four emp-ot estimators were added separately. Their models and entry points are in the [algorithm register](README.md). [Original tree](https://github.com/1234wangtr/Code_estimators/tree/969ef60c30cb84c25502d6b7c968f43a362bb438) · [Search revision](https://github.com/RickFreemanCui/LPN-Estimator/commit/a99d5005fc1057272564ff62f4e7b1dd219e0162) · [Domain revision](https://github.com/RickFreemanCui/LPN-Estimator/commit/5ac079780b58e063af9671f345d3e40615d9a500)
 
 ## What changed
 
