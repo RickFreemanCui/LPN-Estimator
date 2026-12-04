@@ -81,12 +81,24 @@ The regression suite checks all 40 published Ferret entries across five paramete
 
 The [algorithm register](docs/README.md) maps each maintained estimate to its source and Python entry point. The [corrections record](docs/upstream-corrections.md) traces changes from the original estimator and their effect on the binary Ferret sets.
 
-This project builds on the LPN estimator of Yu, Yang, Wang, Wang, Wang, Liu, Hao and Li, starting from commit `969ef60`. When reporting results, identify the commit of this repository, the estimator entry point, the field and the public matrix distribution (including locality for sparse matrices). Cite the original estimator and the attack model underlying the reported cost. [Original estimator repository](https://github.com/1234wangtr/Code_estimators/tree/969ef60c30cb84c25502d6b7c968f43a362bb438)
+This project builds on the LPN estimator of Yu, Yang, Wang, Wang, Wang, Liu, Hao and Li, starting from commit `969ef60`. When reporting results, cite the software version used and the attack model underlying the reported cost. Record the commit, estimator entry point, field and public matrix distribution (including locality for sparse matrices). [Original estimator repository](https://github.com/1234wangtr/Code_estimators/tree/969ef60c30cb84c25502d6b7c968f43a362bb438)
 
 - The inherited attack families include [LWYY](https://eprint.iacr.org/2022/712), [Esser–Santini regular ISD](https://eprint.iacr.org/2023/1568), the [hybrid ISD/algebraic attack](https://eprint.iacr.org/2025/1284) and [AGB 2.0](https://eprint.iacr.org/2025/1476).
 - The dense XFL/WXL estimates follow Furue and Aikawa with the field-specific conventions in emp-ot. Sparse-row WXL and restricted ISD follow the analysis documented by the emp-ot project. [Furue–Aikawa](https://eprint.iacr.org/2026/2470) · [emp-ot model assumptions](https://github.com/emp-toolkit/emp-ot/blob/0f52288dea41b7a912eee3ca978144e8e28a8404/docs/lpn-security.md) · [Reference implementation](https://github.com/emp-toolkit/emp-ot/blob/0f52288dea41b7a912eee3ca978144e8e28a8404/tools/lpn_security.py)
 
-The original estimator authors provide the following citation.
+### Maintained (Sparse) LPN Estimator (2026)
+
+```bibtex
+@misc{YYW+26,
+  author = {Yu Yu and Kang Yang and Xiao Wang and Anyu Wang and Tianrui Wang and Hanlin Liu and Xinpeng Hao and Juanru Li and Hongrui Cui},
+  title = {Estimator of {LPN} problems over any finite fields and power-of-two rings for {PCG} and {MPC} applications},
+  howpublished = {https://github.com/RickFreemanCui/Code_estimators},
+  note = {(Sparse) LPN Estimator, independently maintained version},
+  year = {2026}
+}
+```
+
+### Original LPN estimator (2025)
 
 ```bibtex
 @misc{YYW+25,
