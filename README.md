@@ -1,6 +1,33 @@
-# (Sparse) LPN Estimator
+# LPN Estimator
 
-(Sparse) LPN Estimator is an independently maintained Python toolkit for estimating classical attack costs for Learning Parity with Noise (LPN) and regular syndrome decoding (RSD). It supports LPN with a uniformly random public matrix and, optionally, LPN with a sparse public matrix of specified locality. Development takes place in [RickFreemanCui/LPN-Estimator](https://github.com/RickFreemanCui/LPN-Estimator).
+## Provenance and Citation
+
+LPN Estimator is an independently maintained Python toolkit for estimating classical attack costs for Learning Parity with Noise (LPN) and regular syndrome decoding (RSD). It supports LPN with a uniformly random public matrix and, optionally, LPN with a sparse public matrix of specified locality. Development takes place in [RickFreemanCui/LPN-Estimator](https://github.com/RickFreemanCui/LPN-Estimator).
+
+The [algorithm register](docs/README.md) maps each maintained estimate to its source and Python entry point. The [corrections record](docs/upstream-corrections.md) traces changes from the original estimator and their effect on the binary Ferret sets.
+
+This project builds on the LPN estimator of Yu, Yang, Wang, Wang, Wang, Liu, Hao and Li, starting from commit `969ef60`. When reporting results, cite the software version used and the attack model underlying the reported cost. Record the commit, estimator entry point, field and public matrix distribution (including locality for sparse matrices). [Original estimator repository](https://github.com/1234wangtr/Code_estimators/tree/969ef60c30cb84c25502d6b7c968f43a362bb438)
+
+- **LWYY22** — Cost estimates for information-set decoding (ISD), algebraic attacks (AGB) and statistical decoding (SD) on LPN instances. [Liu et al., ePrint 2022/712](https://eprint.iacr.org/2022/712)
+- **Hybrid** — A hybrid ISD and algebraic attack on regular syndrome decoding. [Wang et al., ePrint 2025/1284](https://eprint.iacr.org/2025/1284)
+- **ES24** — Permutation, enumeration and representation algorithms for regular ISD. [Esser and Santini, ePrint 2023/1568](https://eprint.iacr.org/2023/1568)
+- **AGB 2.0** — A refined algebraic attack on regular syndrome decoding. [Liu et al., ePrint 2025/1476](https://eprint.iacr.org/2025/1476)
+- **Dense XFL** — The Furue–Aikawa XFL estimate for a dense public matrix, using emp-ot’s field-specific degree calculation. [Furue and Aikawa, Eq. (8)](https://eprint.iacr.org/2026/2470) · [emp-ot model](https://github.com/emp-toolkit/emp-ot/blob/0f52288dea41b7a912eee3ca978144e8e28a8404/docs/lpn-security.md#evaluating-furueaikawa)
+- **Dense WXL** — The Furue–Aikawa WXL estimate with Wiedemann matrix–vector products priced for a dense public matrix. [Furue and Aikawa, Eq. (9)](https://eprint.iacr.org/2026/2470)
+- **Sparse WXL** — emp-ot’s adaptation of WXL that uses the row weights induced by a sparse public matrix. [emp-ot sparse-row analysis](https://github.com/emp-toolkit/emp-ot/blob/0f52288dea41b7a912eee3ca978144e8e28a8404/docs/lpn-security.md#wxl-over-sparse-rows)
+- **Restricted ISD** — emp-ot uses greedy peeling to select a coordinate subset, then estimates the cost of elimination on samples supported inside it. The filtering step follows Agrawal, Bagchi and Kumar. [Agrawal et al., Algorithm 1](https://eprint.iacr.org/2026/614) · [emp-ot restricted ISD analysis](https://github.com/emp-toolkit/emp-ot/blob/0f52288dea41b7a912eee3ca978144e8e28a8404/docs/lpn-security.md#restricted-isd)
+
+### Maintained LPN Estimator (2026)
+
+```bibtex
+@misc{YYW+26,
+  author = {Yu Yu and Kang Yang and Xiao Wang and Anyu Wang and Tianrui Wang and Hanlin Liu and Xinpeng Hao and Juanru Li and Hongrui Cui},
+  title = {Estimator of {LPN} problems over any finite fields and power-of-two rings for {PCG} and {MPC} applications},
+  howpublished = {https://github.com/RickFreemanCui/LPN-Estimator},
+  note = {LPN Estimator, independently maintained version},
+  year = {2026}
+}
+```
 
 ## Quick start
 
@@ -76,30 +103,3 @@ python -m unittest discover -v
 ```
 
 The regression suite checks all 40 published Ferret entries across five parameter sets, two fields and four algorithms. It also compares unrounded costs, algebraic guess parameters, solving degrees and peeling ratios against the fixed emp-ot reference. Separate tests exercise the binary finite-domain search and its budget handling. [Reference values](testdata/emp_ot_ferret.json) · [Ferret parameter tables](https://github.com/emp-toolkit/emp-ot/blob/0f52288dea41b7a912eee3ca978144e8e28a8404/docs/lpn-security.md#the-costs-on-the-shipped-sets)
-
-## Provenance and citation
-
-The [algorithm register](docs/README.md) maps each maintained estimate to its source and Python entry point. The [corrections record](docs/upstream-corrections.md) traces changes from the original estimator and their effect on the binary Ferret sets.
-
-This project builds on the LPN estimator of Yu, Yang, Wang, Wang, Wang, Liu, Hao and Li, starting from commit `969ef60`. When reporting results, cite the software version used and the attack model underlying the reported cost. Record the commit, estimator entry point, field and public matrix distribution (including locality for sparse matrices). [Original estimator repository](https://github.com/1234wangtr/Code_estimators/tree/969ef60c30cb84c25502d6b7c968f43a362bb438)
-
-- **LWYY22** — Cost estimates for information-set decoding (ISD), algebraic attacks (AGB) and statistical decoding (SD) on LPN instances. [Liu et al., ePrint 2022/712](https://eprint.iacr.org/2022/712)
-- **Hybrid** — A hybrid ISD and algebraic attack on regular syndrome decoding. [Wang et al., ePrint 2025/1284](https://eprint.iacr.org/2025/1284)
-- **ES24** — Permutation, enumeration and representation algorithms for regular ISD. [Esser and Santini, ePrint 2023/1568](https://eprint.iacr.org/2023/1568)
-- **AGB 2.0** — A refined algebraic attack on regular syndrome decoding. [Liu et al., ePrint 2025/1476](https://eprint.iacr.org/2025/1476)
-- **Dense XFL** — The Furue–Aikawa XFL estimate for a dense public matrix, using emp-ot’s field-specific degree calculation. [Furue and Aikawa, Eq. (8)](https://eprint.iacr.org/2026/2470) · [emp-ot model](https://github.com/emp-toolkit/emp-ot/blob/0f52288dea41b7a912eee3ca978144e8e28a8404/docs/lpn-security.md#evaluating-furueaikawa)
-- **Dense WXL** — The Furue–Aikawa WXL estimate with Wiedemann matrix–vector products priced for a dense public matrix. [Furue and Aikawa, Eq. (9)](https://eprint.iacr.org/2026/2470)
-- **Sparse WXL** — emp-ot’s adaptation of WXL that uses the row weights induced by a sparse public matrix. [emp-ot sparse-row analysis](https://github.com/emp-toolkit/emp-ot/blob/0f52288dea41b7a912eee3ca978144e8e28a8404/docs/lpn-security.md#wxl-over-sparse-rows)
-- **Restricted ISD** — emp-ot uses greedy peeling to select a coordinate subset, then estimates the cost of elimination on samples supported inside it. The filtering step follows Agrawal, Bagchi and Kumar. [Agrawal et al., Algorithm 1](https://eprint.iacr.org/2026/614) · [emp-ot restricted ISD analysis](https://github.com/emp-toolkit/emp-ot/blob/0f52288dea41b7a912eee3ca978144e8e28a8404/docs/lpn-security.md#restricted-isd)
-
-### Maintained (Sparse) LPN Estimator (2026)
-
-```bibtex
-@misc{YYW+26,
-  author = {Yu Yu and Kang Yang and Xiao Wang and Anyu Wang and Tianrui Wang and Hanlin Liu and Xinpeng Hao and Juanru Li and Hongrui Cui},
-  title = {Estimator of {LPN} problems over any finite fields and power-of-two rings for {PCG} and {MPC} applications},
-  howpublished = {https://github.com/RickFreemanCui/LPN-Estimator},
-  note = {(Sparse) LPN Estimator, independently maintained version},
-  year = {2026}
-}
-```
